@@ -1,2 +1,2 @@
 # BitCrawler
-Repository pembuatan Game unutk final project mata kuliah ASD 2026
+Repository pembuatan Game untuk Final Project mata kuliah ASD 2026
