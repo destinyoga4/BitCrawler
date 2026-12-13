@@ -593,7 +593,7 @@ public class GameEngine {
 
             printInventoryTable(displayed, currentSort);
             System.out.println("  [1] Equip Senjata/Armor   [2] Pakai Consumable   [3] Urutkan (Merge Sort)");
-            System.out.println("  [4] Lihat Struktur Pohon InventoryBST            [0] Kembali");
+            System.out.println("  [4] Lihat Struktur Pohon Inventory               [0] Kembali");
             System.out.print(colorizeBold("  Pilihan > ", BRIGHT_YELLOW));
 
             if (!scanner.hasNextLine()) {
@@ -613,7 +613,7 @@ public class GameEngine {
                     break;
                 case "4":
                     System.out.println();
-                    System.out.println(colorizeBold("--- [ STRUKTUR POHON INVENTORY BST ] ---", BRIGHT_CYAN));
+                    System.out.println(colorizeBold("--- [ STRUKTUR POHON INVENTORY ] ---", BRIGHT_CYAN));
                     player.inventory.printTreeStructure();
                     break;
                 case "0":
@@ -630,7 +630,7 @@ public class GameEngine {
     private void printInventoryTable(ArrayList<Item> items, int sortCriteria) {
         System.out.println();
         System.out.println(colorizeBold(
-                "===================== [ INVENTORY BST (" + items.size() + " Item) ] =====================",
+                "======================= [ INVENTORY (" + items.size() + " Item) ] =======================",
                 BRIGHT_YELLOW));
         System.out.println("  Equipped : " + player.getEquippedSummary());
         System.out.println("  Urutan   : " + getSortCriteriaLabel(sortCriteria));

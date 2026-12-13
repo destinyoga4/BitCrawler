@@ -36,23 +36,23 @@ public class WanderingBoss {
 
     // Pool boss difficulty Easy
     private static final BossTemplate[] EASY_BOSSES = {
-            new BossTemplate("Crow Mauler", 85, 14, 120),
-            new BossTemplate("The Tormented Warden", 92, 13, 125),
-            new BossTemplate("Prison Guard", 80, 15, 130)
+            new BossTemplate("Gate Guardian", 85, 14, 120),
+            new BossTemplate("Skeleton King", 92, 13, 125),
+            new BossTemplate("Buto Ijo", 80, 15, 130)
     };
 
     // Pool boss difficulty Medium
     private static final BossTemplate[] MEDIUM_BOSSES = {
-            new BossTemplate("Andras, Great Marquis of Hell", 130, 23, 220),
-            new BossTemplate("Aamon, Prince of Wrath", 140, 21, 225),
-            new BossTemplate("Malaphar, Duke of Hell", 145, 20, 235)
+            new BossTemplate("Minotaur", 130, 23, 220),
+            new BossTemplate("Dracula", 140, 21, 225),
+            new BossTemplate("Nogogeni", 145, 20, 235)
     };
 
     // Pool boss difficulty Hard
     private static final BossTemplate[] HARD_BOSSES = {
-            new BossTemplate("Baal, The First King of Hell", 200, 30, 380),
-            new BossTemplate("Paimon, Sovereign of the West", 190, 33, 390),
-            new BossTemplate("Asmodeus, King of Calamity", 215, 29, 400)
+            new BossTemplate("Fafnir, The Dragon King ", 200, 30, 380),
+            new BossTemplate("Behemoth, The Calamity", 190, 33, 390),
+            new BossTemplate("Final Project ASD.", 215, 29, 400)
     };
 
     // Constructor Inisialisasi Wandering Boss di Titik Spawn

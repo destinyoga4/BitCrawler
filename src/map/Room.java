@@ -155,10 +155,10 @@ public class Room {
         boolean inShop = true;
         while (inShop) {
             System.out.println();
-            System.out.println("================= [ TOKO PEDAGANG - ZONA AMAN ] =================");
+            System.out.println("================= [ TOKO PEDAGANG - SAFE ZONE ] =================");
             System.out.println("  Gold Kamu: " + player.gold + " G");
-            System.out.println("  [1] Jual Item (Merge Sort Harga + Delete InventoryBST)");
-            System.out.println("  [2] Beli Potion (Consumable)");
+            System.out.println("  [1] Jual Item");
+            System.out.println("  [2] Beli Potion");
             System.out.println("  [0] Keluar dari Toko");
             System.out.print("  Pilihan > ");
 

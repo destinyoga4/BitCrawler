@@ -52,10 +52,10 @@ public class Monster {
     private static final MonsterTemplate[] HARD_POOL = {
             new MonsterTemplate("Abyssal Wraith", 80, 22, 75),
             new MonsterTemplate("Blood Golem", 115, 20, 85),
-            new MonsterTemplate("Dread Executioner", 95, 26, 95),
-            new MonsterTemplate("Cursed Lich", 75, 28, 92),
+            new MonsterTemplate("Executioner", 95, 26, 95),
+            new MonsterTemplate("Lich", 75, 28, 92),
             new MonsterTemplate("Obsidian Sentinel", 125, 19, 88),
-            new MonsterTemplate("Hellhound Alpha", 88, 25, 90)
+            new MonsterTemplate("Hellhound", 88, 25, 90)
     };
 
     // Constructor Inisialisasi Data Monster untuk Room
@@ -107,7 +107,8 @@ public class Monster {
 
     // Monster menerima damage
     public void takeDamage(int amount) {
-        if (amount <= 0) return;
+        if (amount <= 0)
+            return;
         currentHp = Math.max(0, currentHp - amount);
     }
 

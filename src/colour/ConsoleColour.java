@@ -117,12 +117,9 @@ public class ConsoleColour {
         printTopBorder();
         printBoxLeft(BOLD + BRIGHT_WHITE + "Pilih Tingkat Kesulitan:");
         printMidBorder();
-        printBoxLeft(BRIGHT_GREEN + "[1] Easy   (Apprentice)" + GRAY
-                + " - 4x4 | 8-10 ruang  | Boss tiap 3 turn | Campfire: Ya");
-        printBoxLeft(BRIGHT_YELLOW + "[2] Medium (Veteran)" + GRAY
-                + "    - 5x5 | 13-15 ruang | Boss tiap 2 turn | Campfire: Ya");
-        printBoxLeft(BRIGHT_RED + "[3] Hard   (Champion)" + GRAY
-                + "   - 6x6 | 18-21 ruang | Boss tiap 1 turn | Campfire: Tidak");
+        printBoxLeft(BRIGHT_GREEN + "[1] Easy");
+        printBoxLeft(BRIGHT_YELLOW + "[2] Medium");
+        printBoxLeft(BRIGHT_RED + "[3] Hard");
         printBoxLeft(GRAY + "[0] Kembali ke Main Menu");
         printBottomBorder();
     }

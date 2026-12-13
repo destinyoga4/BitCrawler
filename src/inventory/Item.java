@@ -5,7 +5,8 @@ import java.util.Random;
 
 /**
  * Merepresentasikan entitas Item pada game Bit Crawler sekaligus mengelola
- * katalog item drop berbasis Binary Search Tree (DropTableBST, kunci dropKey 1-100).
+ * katalog item drop berbasis Binary Search Tree (DropTableBST, kunci dropKey
+ * 1-100).
  */
 public class Item {
 
@@ -51,7 +52,8 @@ public class Item {
     }
 
     /**
-     * Constructor template untuk entri katalog pada DropTableBST (itemId & acquiredOrder = 0).
+     * Constructor template untuk entri katalog pada DropTableBST (itemId &
+     * acquiredOrder = 0).
      */
     public Item(int dropKey, String name, String category, String rarity, int power, int price) {
         this(0, dropKey, name, category, rarity, power, price, 0);
@@ -81,7 +83,8 @@ public class Item {
     }
 
     /**
-     * Mengembalikan harga beli item di Shop (2x nilai jual agar ekonomi tetap seimbang).
+     * Mengembalikan harga beli item di Shop (2x nilai jual agar ekonomi tetap
+     * seimbang).
      */
     public int getBuyPrice() {
         return Math.max(price + 5, price * 2);
@@ -106,7 +109,8 @@ public class Item {
     }
 
     /**
-     * Format baris ringkas item untuk ditampilkan di tabel Inventory, Shop, dan Battle.
+     * Format baris ringkas item untuk ditampilkan di tabel Inventory, Shop, dan
+     * Battle.
      */
     public String toDisplayString() {
         return String.format("[ID:%-3d] %-19s | %-10s | %-9s | %-12s | %3d G",
@@ -123,7 +127,8 @@ public class Item {
     // =========================================================================
 
     /**
-     * Memastikan katalog item (Tabel 6.3) telah dimuat ke DropTableBST secara seimbang
+     * Memastikan katalog item (Tabel 6.3) telah dimuat ke DropTableBST secara
+     * seimbang
      * (urutan insert dimulai dari tengah agar tinggi pohon mendekati O(log n)).
      */
     public static void ensureDropTableLoaded() {
@@ -131,19 +136,47 @@ public class Item {
             return;
         }
 
-        // Katalog item terurut ascending berdasarkan dropKey (Tabel 6.3)
+        // Katalog item terurut ascending berdasarkan dropKey (1 - 100)
+        // Disusun bertahap agar Easy tetap mudah, Medium cukup menantang,
+        // dan Hard membutuhkan kombinasi Defend/Counter, gear, serta Potion.
         Item[] sortedCatalog = {
+                // Common (dropKey 1 - 35) — pool utama Easy & awal Medium
+                new Item(6, "Short Sword", CATEGORY_WEAPON, RARITY_COMMON, 4, 15),
                 new Item(10, "Rusty Dagger", CATEGORY_WEAPON, RARITY_COMMON, 5, 20),
+                new Item(15, "Leather Armor", CATEGORY_ARMOR, RARITY_COMMON, 2, 16),
                 new Item(20, "Tattered Buckler", CATEGORY_ARMOR, RARITY_COMMON, 3, 20),
                 new Item(25, "Crimson Potion", CATEGORY_CONSUMABLE, RARITY_COMMON, 35, 25),
-                new Item(38, "Medicinal Herb", CATEGORY_CONSUMABLE, RARITY_UNCOMMON, 20, 18),
-                new Item(50, "Hunter Bow", CATEGORY_WEAPON, RARITY_UNCOMMON, 10, 55),
-                new Item(58, "Chainmail Vest", CATEGORY_ARMOR, RARITY_UNCOMMON, 7, 60),
-                new Item(65, "Tower Shield", CATEGORY_ARMOR, RARITY_RARE, 10, 95),
-                new Item(78, "Knight Greatsword", CATEGORY_WEAPON, RARITY_RARE, 15, 110),
-                new Item(85, "Elixir of Vitality", CATEGORY_CONSUMABLE, RARITY_EPIC, 80, 120),
-                new Item(92, "Cursed Relic Blade", CATEGORY_WEAPON, RARITY_EPIC, 22, 190),
-                new Item(98, "Crown of the Abyss", CATEGORY_ARMOR, RARITY_LEGENDARY, 18, 300)
+                new Item(30, "Iron Mace", CATEGORY_WEAPON, RARITY_COMMON, 7, 32),
+                new Item(34, "Small Potion", CATEGORY_CONSUMABLE, RARITY_COMMON, 25, 18),
+
+                // Uncommon (dropKey 38 - 60) — transisi Easy -> Medium & starter Hard
+                new Item(38, "Medicinal Herb", CATEGORY_CONSUMABLE, RARITY_UNCOMMON, 30, 22),
+                new Item(43, "Iron Armor", CATEGORY_ARMOR, RARITY_UNCOMMON, 4, 42),
+                new Item(47, "Steel Sword", CATEGORY_WEAPON, RARITY_UNCOMMON, 8, 48),
+                new Item(50, "Hunter Bow", CATEGORY_WEAPON, RARITY_UNCOMMON, 9, 55),
+                new Item(54, "Healing Potion", CATEGORY_CONSUMABLE, RARITY_UNCOMMON, 50, 45),
+                new Item(58, "Chainmail Vest", CATEGORY_ARMOR, RARITY_UNCOMMON, 5, 60),
+
+                // Rare (dropKey 62 - 78) — progresi utama Medium & awal Hard
+                new Item(62, "Battle Axe", CATEGORY_WEAPON, RARITY_RARE, 12, 85),
+                new Item(65, "Tower Shield", CATEGORY_ARMOR, RARITY_RARE, 7, 95),
+                new Item(70, "Greater Potion", CATEGORY_CONSUMABLE, RARITY_RARE, 65, 70),
+                new Item(74, "Knight Armor", CATEGORY_ARMOR, RARITY_RARE, 8, 110),
+                new Item(78, "Knight Greatsword", CATEGORY_WEAPON, RARITY_RARE, 15, 115),
+
+                // Epic (dropKey 82 - 92) — gear penting untuk bertahan di Hard
+                new Item(82, "Shadow Blade", CATEGORY_WEAPON, RARITY_EPIC, 18, 155),
+                new Item(85, "Elixir of Vitality", CATEGORY_CONSUMABLE, RARITY_EPIC, 90, 115),
+                new Item(88, "Obsidian Armor", CATEGORY_ARMOR, RARITY_EPIC, 10, 175),
+                new Item(92, "Cursed Relic Blade", CATEGORY_WEAPON, RARITY_EPIC, 21, 195),
+
+                // Legendary (dropKey 94 - 100) — loot puncak Hard & Wandering Boss
+                new Item(94, "Dragon Slayer", CATEGORY_WEAPON, RARITY_LEGENDARY, 24, 260),
+                new Item(95, "Phoenix Elixir", CATEGORY_CONSUMABLE, RARITY_LEGENDARY, 125, 170),
+                new Item(96, "Dragon Armor", CATEGORY_ARMOR, RARITY_LEGENDARY, 12, 270),
+                new Item(97, "Pedang Iblis Bang Roni", CATEGORY_WEAPON, RARITY_LEGENDARY, 25, 280),
+                new Item(98, "Rompi Verrel Bramasta", CATEGORY_ARMOR, RARITY_LEGENDARY, 13, 300),
+                new Item(100, "Tianglala", CATEGORY_CONSUMABLE, RARITY_LEGENDARY, 150, 220)
         };
 
         dropTableRoot = null;
@@ -178,7 +211,8 @@ public class Item {
     }
 
     /**
-     * Mencari item katalog secara eksak berdasarkan dropKey di DropTableBST - Avg O(log n).
+     * Mencari item katalog secara eksak berdasarkan dropKey di DropTableBST - Avg
+     * O(log n).
      */
     public static Item searchCatalogByKey(int dropKey) {
         ensureDropTableLoaded();
@@ -196,7 +230,8 @@ public class Item {
     }
 
     /**
-     * Melempar angka acak dropKey sesuai rentang difficulty (Wandering Boss +20, maks 100).
+     * Melempar angka acak dropKey sesuai rentang difficulty (Wandering Boss +20,
+     * maks 100).
      */
     public static int rollDropKey(int minRoll, int maxRoll, boolean isBoss, Random random) {
         Random rng = (random != null) ? random : new Random();
@@ -210,7 +245,8 @@ public class Item {
     }
 
     /**
-     * Mencari item dengan dropKey terdekat terhadap targetKey pada DropTableBST - Avg O(log n).
+     * Mencari item dengan dropKey terdekat terhadap targetKey pada DropTableBST -
+     * Avg O(log n).
      */
     public static Item searchClosestDrop(int targetKey) {
         ensureDropTableLoaded();
@@ -243,7 +279,8 @@ public class Item {
     }
 
     /**
-     * Mengambil seluruh item kategori Consumable dari DropTableBST (Inorder Traversal) untuk Shop.
+     * Mengambil seluruh item kategori Consumable dari DropTableBST (Inorder
+     * Traversal) untuk Shop.
      */
     public static ArrayList<Item> getConsumableCatalog() {
         ensureDropTableLoaded();
@@ -264,7 +301,8 @@ public class Item {
     }
 
     /**
-     * Mengembalikan seluruh katalog DropTableBST terurut ascending berdasarkan dropKey (Inorder).
+     * Mengembalikan seluruh katalog DropTableBST terurut ascending berdasarkan
+     * dropKey (Inorder).
      */
     public static ArrayList<Item> getDropTableInorder() {
         ensureDropTableLoaded();
