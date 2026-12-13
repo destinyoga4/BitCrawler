@@ -1,3 +1,5 @@
+package map;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +20,7 @@ public class Room {
     public int row;
     public int col;
     public String type;
+    public boolean isCleared;
     public List<Integer> neighbors;
 
     public Room(int id, int row, int col, String type) {
@@ -25,6 +28,7 @@ public class Room {
         this.row = row;
         this.col = col;
         this.type = type;
+        this.isCleared = false;
         this.neighbors = new ArrayList<>();
     }
 
