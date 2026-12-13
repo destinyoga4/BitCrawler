@@ -3,13 +3,12 @@ import static colour.ConsoleColour.*;
 import java.util.Scanner;
 
 import map.GraphMap;
-import map.Room;
 import entity.WanderingBoss;
+import entity.Player;
+import engine.GameEngine;
 // import entity.Monster;
 // import inventory.Inventory;
 // import inventory.Item;
-// import entity.Player;
-// import engine.GameEngine;
 
 public class Main {
 
@@ -105,27 +104,9 @@ public class Main {
         System.out.println(BRIGHT_CYAN + "  Mempersiapkan gerbang dungeon untuk " + BOLD + BRIGHT_WHITE + playerName
                 + RESET + BRIGHT_CYAN + "..." + RESET);
 
-        // TODO: Sambungkan ke Player & GameEngine setelah class selesai dibuat:
-        // Player player = new Player(playerName);
-        // GameEngine engine = new GameEngine(player, difficulty, scanner);
-        // engine.start();
-
-        // Preview sementara sebelum GameEngine dihubungkan
-        GraphMap map = new GraphMap(1, difficulty);
-        WanderingBoss boss = WanderingBoss.createForFloor(difficulty, 1, map.bossSpawnRoomId);
-        Room bossRoom = map.rooms.get(boss.currentRoomId);
-
-        System.out.println(GRAY + "  [Info] GameEngine belum terhubung - menampilkan preview Floor 1:" + RESET);
-        System.out.println();
-        map.printMap();
-        System.out.println();
-        System.out.println(BRIGHT_PURPLE + "  Wandering Boss Floor 1 : " + BOLD + BRIGHT_WHITE + boss.name + RESET
-                + GRAY + " (HP: " + BRIGHT_GREEN + boss.maxHp
-                + GRAY + " | ATK: " + BRIGHT_RED + boss.attack
-                + GRAY + " | Spawn: " + BRIGHT_CYAN + (bossRoom != null ? bossRoom.getCode() : "-")
-                + GRAY + " | Patroli: tiap " + BRIGHT_YELLOW + boss.moveInterval + GRAY + " langkah)" + RESET);
-        System.out.println();
-        map.printDebugInfo();
+        Player player = new Player(playerName);
+        GameEngine engine = new GameEngine(player, difficulty, scanner);
+        engine.start();
         pause(scanner);
     }
 
