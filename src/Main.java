@@ -1,5 +1,7 @@
 import java.util.Scanner;
 
+import Map.GraphMap;
+
 public class Main {
 
     public static void main(String[] args) {
@@ -9,6 +11,7 @@ public class Main {
             System.out.println("========================================");
             System.out.println("      BIT CRAWLER - MAP GENERATOR       ");
             System.out.println("========================================");
+
             System.out.println("Pilih Tingkat Kesulitan:");
             System.out.println("  [1] Easy   (Apprentice - 4x4)");
             System.out.println("  [2] Medium (Veteran    - 5x5)");
