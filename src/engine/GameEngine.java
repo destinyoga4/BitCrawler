@@ -26,6 +26,11 @@ public class GameEngine {
     public static final int RESULT_DEFEAT = 3;
     private static final int RESULT_ABORTED = 0;
 
+    // Konstanta mekanik pertahanan & serangan balik
+    private static final double DEFEND_DAMAGE_REDUCTION = 0.50;
+    private static final double COUNTER_DEFEND_RATIO = 0.40;
+    private static final double COUNTER_REFLECT_RATIO = 0.20;
+
     // Komponen utama engine permainan
     private final Scanner scanner;
     private final Random random;
@@ -262,7 +267,7 @@ public class GameEngine {
         } else if (Room.TREASURE.equals(room.type) && !room.isCleared) {
             Room.handleTreasureRoom(player, room, map, random);
         } else if (Room.SHOP.equals(room.type)) {
-            Room.openShopMenu(scanner, player);
+            Room.openShopMenu(scanner, player, room, difficulty, random);
         } else if (Room.CAMPFIRE.equals(room.type) && !room.isCleared) {
             Room.handleCampfireRoom(scanner, player, room, random);
         } else if (Room.EXIT.equals(room.type)) {
@@ -294,7 +299,7 @@ public class GameEngine {
             return;
         }
         if (Room.SHOP.equals(current.type)) {
-            Room.openShopMenu(scanner, player);
+            Room.openShopMenu(scanner, player, current, difficulty, random);
         } else if (Room.CAMPFIRE.equals(current.type) && !current.isCleared) {
             Room.handleCampfireRoom(scanner, player, current, random);
         } else if (Room.EXIT.equals(current.type)) {
@@ -304,12 +309,21 @@ public class GameEngine {
         }
     }
 
-    // Memproses pilihan pada Portal Exit: lanjut ke floor berikutnya atau pulang dengan selamat
+    // Memproses pilihan pada Portal Exit: lanjut ke floor berikutnya (opsional naik difficulty) atau pulang dengan selamat
     private boolean handleExitRoom() {
         int choice = Room.promptExitChoice(scanner, currentFloor);
         if (choice == 1) {
+            int nextFloor = currentFloor + 1;
+            int nextDifficulty = Room.promptNextFloorDifficulty(scanner, difficulty, nextFloor);
+            if (nextDifficulty != difficulty) {
+                this.difficulty = nextDifficulty;
+                String diffName = (difficulty == GraphMap.DIFFICULTY_HARD) ? "HARD" : "MEDIUM";
+                System.out.println(colorizeBold(
+                        "  >> Difficulty ditingkatkan ke " + diffName + " untuk Floor " + nextFloor + "!",
+                        BRIGHT_YELLOW));
+            }
             player.floorsCleared++;
-            loadFloor(currentFloor + 1);
+            loadFloor(nextFloor);
             return true;
         } else if (choice == 2) {
             player.floorsCleared++;
@@ -335,18 +349,26 @@ public class GameEngine {
         System.out.println("  " + colorizeBold(monster.name, BRIGHT_WHITE)
                 + " (" + monster.tier + ") menghadang jalanmu!");
 
+        int pendingMove = -1;
         while (player.isAlive() && monster.isAlive()) {
+            if (pendingMove == -1) {
+                pendingMove = monster.rollNextMove(random);
+            }
+            int moveAtk = monster.getMoveAttack(pendingMove);
+            String moveName = monster.getMoveName(pendingMove);
+
             printBattleStatus(monster.name, monster.currentHp, monster.maxHp, monster.attack, false);
+            printEnemyIntent(monster.name, pendingMove, moveName, moveAtk, false);
             int action = promptBattleAction(true);
 
             if (action == RESULT_ABORTED) {
                 return RESULT_ABORTED;
             }
-            if (action == 4) {
+            if (action == 5) {
                 System.out.println(colorize("  >> Kamu memilih mundur dari pertarungan!", BRIGHT_YELLOW));
                 return RESULT_FLED;
             }
-            if (action == 3) {
+            if (action == 4) {
                 // Jika batal atau tidak ada consumable, ulangi giliran tanpa terkena serangan musuh
                 if (!handleUseConsumableInBattle()) {
                     if (inputClosed) {
@@ -354,17 +376,27 @@ public class GameEngine {
                     }
                     continue;
                 }
-                executeEnemyAttack(monster.name, monster.attack, false);
+                executeEnemyAttack(monster.name, pendingMove, moveName, moveAtk, 0.0, "");
+                monster.onMoveExecuted(pendingMove);
+                pendingMove = -1;
+            } else if (action == 3) {
+                executeCounter(monster.name, pendingMove, moveName, moveAtk, true, monster, null);
+                monster.onMoveExecuted(pendingMove);
+                pendingMove = -1;
             } else if (action == 2) {
-                executeDefendAndCounter(monster.name, monster.attack, true, monster, null);
+                executeDefend(monster.name, pendingMove, moveName, moveAtk);
+                monster.onMoveExecuted(pendingMove);
+                pendingMove = -1;
             } else {
                 int playerDmg = player.getTotalAttack();
                 monster.takeDamage(playerDmg);
                 System.out.println("  >> Kamu menyerang " + monster.name + " sebesar "
                         + colorizeBold(playerDmg + " DMG", BRIGHT_CYAN) + "!");
                 if (monster.isAlive()) {
-                    executeEnemyAttack(monster.name, monster.attack, false);
+                    executeEnemyAttack(monster.name, pendingMove, moveName, moveAtk, 0.0, "");
+                    monster.onMoveExecuted(pendingMove);
                 }
+                pendingMove = -1;
             }
         }
 
@@ -386,31 +418,49 @@ public class GameEngine {
         System.out.println(colorizeBold(
                 "  " + boss.name + " muncul dengan aura mematikan! Tidak ada jalan kabur!", BRIGHT_RED));
 
+        int pendingMove = -1;
         while (player.isAlive() && boss.isAlive) {
+            if (pendingMove == -1) {
+                pendingMove = boss.rollNextMove(random);
+            }
+            int moveAtk = boss.getMoveAttack(pendingMove);
+            String moveName = boss.getMoveName(pendingMove);
+
             printBattleStatus(boss.name, boss.currentHp, boss.maxHp, boss.attack, true);
+            printEnemyIntent(boss.name, pendingMove, moveName, moveAtk, true);
             int action = promptBattleAction(false);
 
             if (action == RESULT_ABORTED) {
                 return RESULT_ABORTED;
             }
-            if (action == 3) {
+            if (action == 4) {
                 if (!handleUseConsumableInBattle()) {
                     if (inputClosed) {
                         return RESULT_ABORTED;
                     }
                     continue;
                 }
-                executeEnemyAttack(boss.name, boss.attack, false);
+                executeEnemyAttack(boss.name, pendingMove, moveName, moveAtk, 0.0, "");
+                boss.onMoveExecuted(pendingMove);
+                pendingMove = -1;
+            } else if (action == 3) {
+                executeCounter(boss.name, pendingMove, moveName, moveAtk, false, null, boss);
+                boss.onMoveExecuted(pendingMove);
+                pendingMove = -1;
             } else if (action == 2) {
-                executeDefendAndCounter(boss.name, boss.attack, false, null, boss);
+                executeDefend(boss.name, pendingMove, moveName, moveAtk);
+                boss.onMoveExecuted(pendingMove);
+                pendingMove = -1;
             } else {
                 int playerDmg = player.getTotalAttack();
                 boss.takeDamage(playerDmg);
                 System.out.println("  >> Kamu menyerang " + boss.name + " sebesar "
                         + colorizeBold(playerDmg + " DMG", BRIGHT_CYAN) + "!");
                 if (boss.isAlive) {
-                    executeEnemyAttack(boss.name, boss.attack, false);
+                    executeEnemyAttack(boss.name, pendingMove, moveName, moveAtk, 0.0, "");
+                    boss.onMoveExecuted(pendingMove);
                 }
+                pendingMove = -1;
             }
         }
 
@@ -435,11 +485,30 @@ public class GameEngine {
                 + " | DEF: " + player.getTotalDefense());
     }
 
-    // Membaca pilihan aksi battle pemain (opsi [4] Flee hanya tersedia untuk monster biasa)
+    // Menampilkan peringatan niat serangan musuh (telegraph) sebelum pemain memilih aksi
+    private void printEnemyIntent(String enemyName, int moveType, String moveName, int moveAtk, boolean isBoss) {
+        if (moveType == Monster.MOVE_HEAVY) {
+            String tag = isBoss ? "SERANGAN KHUSUS BOSS" : "HEAVY ATTACK";
+            System.out.println(colorizeBold(
+                    "  !! PERINGATAN [" + tag + "]: " + enemyName + " sedang menyiapkan ["
+                            + moveName + "] (~" + moveAtk + " ATK)! Pertimbangkan Defend / Potion !!",
+                    BRIGHT_RED));
+        } else if (moveType == Monster.MOVE_SKILL) {
+            System.out.println(colorize(
+                    "  [!] " + enemyName + " bersiap melancarkan [" + moveName + "] (~" + moveAtk + " ATK).",
+                    BRIGHT_YELLOW));
+        } else {
+            System.out.println(colorize(
+                    "  [i] " + enemyName + " bersiap melakukan " + moveName + " (~" + moveAtk + " ATK).",
+                    GRAY));
+        }
+    }
+
+    // Membaca pilihan aksi battle pemain (opsi [5] Flee hanya tersedia untuk monster biasa)
     private int promptBattleAction(boolean allowFlee) {
         while (true) {
-            System.out.println("  Aksi: [1] Attack  [2] Defend (-50% DMG & Counter)  [3] Use Consumable"
-                    + (allowFlee ? "  [4] Flee (Kabur)" : ""));
+            System.out.println("  Aksi: [1] Attack  [2] Defend (-50% DMG)  [3] Counter (-20% DMG & Balas 20% ATK Musuh)");
+            System.out.println("        [4] Use Consumable" + (allowFlee ? "  [5] Flee (Kabur)" : ""));
             System.out.print(colorizeBold("  Pilih aksi > ", BRIGHT_YELLOW));
 
             if (!scanner.hasNextLine()) {
@@ -456,8 +525,10 @@ public class GameEngine {
             } else if ("3".equals(input)) {
                 return 3;
             } else if ("4".equals(input)) {
+                return 4;
+            } else if ("5".equals(input)) {
                 if (allowFlee) {
-                    return 4;
+                    return 5;
                 }
                 System.out.println(colorize("  Tidak bisa kabur dari Wandering Boss!", BRIGHT_RED));
             } else {
@@ -466,16 +537,23 @@ public class GameEngine {
         }
     }
 
-    // Menjalankan aksi Defend: mengurangi damage musuh 50% sekaligus serangan balik 50% ATK
-    private void executeDefendAndCounter(String enemyName, int enemyAtk,
+    // Menjalankan aksi Defend murni: hanya menahan 50% damage musuh tanpa serangan balik
+    private void executeDefend(String enemyName, int moveType, String moveName, int moveAtk) {
+        System.out.println(colorize("  >> Kamu memasang kuda-kuda bertahan penuh!", BRIGHT_CYAN));
+        executeEnemyAttack(enemyName, moveType, moveName, moveAtk, DEFEND_DAMAGE_REDUCTION, " (tertahan Defend -50%)");
+    }
+
+    // Menjalankan aksi Counter: menahan 40% dari kekuatan Defend biasa (-20% DMG) dan membalas 20% ATK musuh
+    private void executeCounter(String enemyName, int moveType, String moveName, int moveAtk,
             boolean isRegularMonster, Monster monster, WanderingBoss boss) {
-        System.out.println(colorize("  >> Kamu memasang kuda-kuda bertahan!", BRIGHT_CYAN));
-        executeEnemyAttack(enemyName, enemyAtk, true);
+        System.out.println(colorize("  >> Kamu bersiap melakukan Counter di saat genting!", BRIGHT_YELLOW));
+        double counterMitigation = DEFEND_DAMAGE_REDUCTION * COUNTER_DEFEND_RATIO;
+        executeEnemyAttack(enemyName, moveType, moveName, moveAtk, counterMitigation, " (tertahan Counter -20%)");
 
         if (!player.isAlive()) {
             return;
         }
-        int counterDmg = Math.max(1, player.getTotalAttack() / 2);
+        int counterDmg = Math.max(1, (int) Math.round(moveAtk * COUNTER_REFLECT_RATIO));
         if (isRegularMonster && monster != null) {
             monster.takeDamage(counterDmg);
         } else if (boss != null) {
@@ -485,14 +563,24 @@ public class GameEngine {
                 + colorizeBold(counterDmg + " DMG", BRIGHT_YELLOW) + "!");
     }
 
-    // Menghitung serangan musuh dengan formula Math.max(1, enemyAtk - totalDef), dipotong 50% saat Defend
-    private void executeEnemyAttack(String enemyName, int enemyAtk, boolean isDefending) {
-        int rawDamage = Math.max(1, enemyAtk - player.getTotalDefense());
-        int finalDamage = isDefending ? Math.max(1, rawDamage / 2) : rawDamage;
+    // Menghitung serangan musuh dengan formula Math.max(1, moveAtk - totalDef) dikurangi mitigationRatio
+    private void executeEnemyAttack(String enemyName, int moveType, String moveName, int moveAtk,
+            double mitigationRatio, String mitigationLabel) {
+        int rawDamage = Math.max(1, moveAtk - player.getTotalDefense());
+        int finalDamage = mitigationRatio > 0.0
+                ? Math.max(1, (int) Math.round(rawDamage * (1.0 - mitigationRatio)))
+                : rawDamage;
         player.takeDamage(finalDamage);
-        System.out.println("  >> " + enemyName + " menyerangmu sebesar "
-                + colorizeBold(finalDamage + " DMG", BRIGHT_RED)
-                + (isDefending ? " (tertahan Defend -50%)" : "") + "!");
+        if (moveType == Monster.MOVE_HEAVY) {
+            System.out.println("  >> " + colorizeBold(enemyName + " menghantam dengan [" + moveName + "]!", BRIGHT_RED)
+                    + " Damage masuk: " + colorizeBold(finalDamage + " DMG", BRIGHT_RED) + mitigationLabel + "!");
+        } else if (moveType == Monster.MOVE_SKILL) {
+            System.out.println("  >> " + enemyName + " melancarkan [" + colorize(moveName, BRIGHT_YELLOW) + "] sebesar "
+                    + colorizeBold(finalDamage + " DMG", BRIGHT_RED) + mitigationLabel + "!");
+        } else {
+            System.out.println("  >> " + enemyName + " menyerangmu sebesar "
+                    + colorizeBold(finalDamage + " DMG", BRIGHT_RED) + mitigationLabel + "!");
+        }
     }
 
     // Menampilkan daftar item Consumable dari Inventory BST untuk dipakai saat battle
@@ -593,7 +681,7 @@ public class GameEngine {
 
             printInventoryTable(displayed, currentSort);
             System.out.println("  [1] Equip Senjata/Armor   [2] Pakai Consumable   [3] Urutkan (Merge Sort)");
-            System.out.println("  [4] Lihat Struktur Pohon Inventory               [0] Kembali");
+            System.out.println("  [4] Lihat Struktur Pohon Inventory   [5] Copot Senjata/Armor   [0] Kembali");
             System.out.print(colorizeBold("  Pilihan > ", BRIGHT_YELLOW));
 
             if (!scanner.hasNextLine()) {
@@ -615,6 +703,9 @@ public class GameEngine {
                     System.out.println();
                     System.out.println(colorizeBold("--- [ STRUKTUR POHON INVENTORY ] ---", BRIGHT_CYAN));
                     player.inventory.printTreeStructure();
+                    break;
+                case "5":
+                    handleUnequipPrompt();
                     break;
                 case "0":
                     inMenu = false;
@@ -652,6 +743,38 @@ public class GameEngine {
             return;
         }
         System.out.println("  >> " + colorize(player.equipItem(itemId), BRIGHT_CYAN));
+    }
+
+    // Menampilkan pilihan untuk mencopot Weapon atau Armor yang sedang dipakai kembali ke Inventory
+    private void handleUnequipPrompt() {
+        if (player.equippedWeapon == null && player.equippedArmor == null) {
+            System.out.println(colorize("  Tidak ada senjata atau armor yang sedang dipakai.", BRIGHT_YELLOW));
+            return;
+        }
+        String weaponLabel = player.equippedWeapon != null
+                ? player.equippedWeapon.name + " (" + player.equippedWeapon.getEffectLabel() + ")"
+                : "(Kosong)";
+        String armorLabel = player.equippedArmor != null
+                ? player.equippedArmor.name + " (" + player.equippedArmor.getEffectLabel() + ")"
+                : "(Kosong)";
+
+        System.out.println();
+        System.out.println("  --- Copot Equipment ---");
+        System.out.println("  [1] Copot Senjata : " + weaponLabel);
+        System.out.println("  [2] Copot Armor   : " + armorLabel);
+        System.out.println("  [0] Batal");
+        System.out.print("  Pilihan > ");
+
+        if (!scanner.hasNextLine()) {
+            isRunning = false;
+            return;
+        }
+        String choice = scanner.nextLine().trim();
+        if ("1".equals(choice)) {
+            System.out.println("  >> " + colorize(player.unequipWeapon(), BRIGHT_CYAN));
+        } else if ("2".equals(choice)) {
+            System.out.println("  >> " + colorize(player.unequipArmor(), BRIGHT_CYAN));
+        }
     }
 
     // Meminta ID Consumable untuk dipakai dari Inventory BST

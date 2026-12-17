@@ -368,7 +368,7 @@ public class Inventory {
 
             printInventoryTable(player, displayed, currentSort);
             System.out.println("  [1] Equip Senjata/Armor   [2] Pakai Consumable   [3] Urutkan (Merge Sort)");
-            System.out.println("  [4] Lihat Struktur Pohon Inventory               [0] Kembali");
+            System.out.println("  [4] Lihat Struktur Pohon Inventory   [5] Copot Senjata/Armor   [0] Kembali");
             System.out.print(BOLD + BRIGHT_YELLOW + "  Pilihan > " + RESET);
 
             if (!scanner.hasNextLine()) {
@@ -390,6 +390,9 @@ public class Inventory {
                     System.out.println(BOLD + BRIGHT_CYAN
                             + "--- [ STRUKTUR POHON INVENTORY ] ---" + RESET);
                     player.inventory.printTreeStructure();
+                    break;
+                case "5":
+                    handleUnequipPrompt(scanner, player);
                     break;
                 case "0":
                     inMenu = false;
@@ -461,6 +464,42 @@ public class Inventory {
             return;
         }
         System.out.println("  >> " + BRIGHT_CYAN + player.equipItem(itemId) + RESET);
+    }
+
+    /**
+     * Prompt interaktif untuk mencopot (unequip) Weapon atau Armor yang sedang dipakai kembali ke InventoryBST.
+     */
+    public static void handleUnequipPrompt(Scanner scanner, Player player) {
+        if (scanner == null || player == null) {
+            return;
+        }
+        if (player.equippedWeapon == null && player.equippedArmor == null) {
+            System.out.println(BRIGHT_YELLOW + "  Tidak ada senjata atau armor yang sedang dipakai." + RESET);
+            return;
+        }
+        String weaponLabel = player.equippedWeapon != null
+                ? player.equippedWeapon.name + " (" + player.equippedWeapon.getEffectLabel() + ")"
+                : "(Kosong)";
+        String armorLabel = player.equippedArmor != null
+                ? player.equippedArmor.name + " (" + player.equippedArmor.getEffectLabel() + ")"
+                : "(Kosong)";
+
+        System.out.println();
+        System.out.println("  --- Copot Equipment ---");
+        System.out.println("  [1] Copot Senjata : " + weaponLabel);
+        System.out.println("  [2] Copot Armor   : " + armorLabel);
+        System.out.println("  [0] Batal");
+        System.out.print("  Pilihan > ");
+
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String choice = scanner.nextLine().trim();
+        if ("1".equals(choice)) {
+            System.out.println("  >> " + BRIGHT_CYAN + player.unequipWeapon() + RESET);
+        } else if ("2".equals(choice)) {
+            System.out.println("  >> " + BRIGHT_CYAN + player.unequipArmor() + RESET);
+        }
     }
 
     /**

@@ -5,6 +5,11 @@ import map.GraphMap;
 
 public class Monster {
 
+    // Konstanta tipe serangan musuh saat battle
+    public static final int MOVE_NORMAL = 0;
+    public static final int MOVE_SKILL = 1;
+    public static final int MOVE_HEAVY = 2;
+
     // Atribut utama monster
     public String id;
     public String name;
@@ -13,6 +18,8 @@ public class Monster {
     public int attack;
     public int goldDrop;
     public String tier;
+    public int heavyCooldown;
+    public int maxHeavyCooldown;
 
     private static class MonsterTemplate {
         final String name;
@@ -67,14 +74,93 @@ public class Monster {
         this.attack = attack;
         this.goldDrop = goldDrop;
         this.tier = tier;
+        this.maxHeavyCooldown = getHeavyCooldownForDifficulty(getDifficultyCode());
+        this.heavyCooldown = 0;
     }
 
-    // Scaling HP & ATK Monster tiap lantai (naik +5% per lantai, batas maksimal
-    // 1.50x)
+    // Cooldown Heavy Attack menyesuaikan difficulty (Easy: 4, Medium: 3, Hard: 2)
+    public static int getHeavyCooldownForDifficulty(int difficulty) {
+        if (difficulty == GraphMap.DIFFICULTY_EASY) {
+            return 4;
+        } else if (difficulty == GraphMap.DIFFICULTY_HARD) {
+            return 2;
+        }
+        return 3;
+    }
+
+    // Mengubah label tier monster menjadi kode difficulty GraphMap
+    public int getDifficultyCode() {
+        if ("Easy".equalsIgnoreCase(tier)) {
+            return GraphMap.DIFFICULTY_EASY;
+        } else if ("Hard".equalsIgnoreCase(tier)) {
+            return GraphMap.DIFFICULTY_HARD;
+        }
+        return GraphMap.DIFFICULTY_MEDIUM;
+    }
+
+    // Roll tipe serangan monster untuk giliran ini sesuai difficulty & status cooldown
+    public int rollNextMove(Random random) {
+        Random rng = (random != null) ? random : new Random();
+        int diff = getDifficultyCode();
+        int heavyChance;
+        int skillChance;
+
+        if (diff == GraphMap.DIFFICULTY_EASY) {
+            heavyChance = 20;
+            skillChance = 20;
+        } else if (diff == GraphMap.DIFFICULTY_HARD) {
+            heavyChance = 40;
+            skillChance = 30;
+        } else {
+            heavyChance = 30;
+            skillChance = 25;
+        }
+
+        int roll = rng.nextInt(100);
+        if (heavyCooldown == 0 && roll < heavyChance) {
+            return MOVE_HEAVY;
+        }
+        if (roll < heavyChance + skillChance) {
+            return MOVE_SKILL;
+        }
+        return MOVE_NORMAL;
+    }
+
+    // Nama serangan monster sesuai tipe move
+    public String getMoveName(int moveType) {
+        if (moveType == MOVE_HEAVY) {
+            return "Heavy Attack";
+        } else if (moveType == MOVE_SKILL) {
+            return "Fierce Strike";
+        }
+        return "Serangan Biasa";
+    }
+
+    // Menghitung kekuatan ATK serangan sesuai tipe move (Normal 1.0x, Skill 1.35x, Heavy 1.75x)
+    public int getMoveAttack(int moveType) {
+        if (moveType == MOVE_HEAVY) {
+            return (int) Math.round(attack * 1.75);
+        } else if (moveType == MOVE_SKILL) {
+            return (int) Math.round(attack * 1.35);
+        }
+        return attack;
+    }
+
+    // Memperbarui cooldown Heavy Attack setelah monster selesai menyerang
+    public void onMoveExecuted(int moveType) {
+        if (moveType == MOVE_HEAVY) {
+            heavyCooldown = maxHeavyCooldown;
+        } else if (heavyCooldown > 0) {
+            heavyCooldown--;
+        }
+    }
+
+    // Scaling HP & ATK Monster/Boss tiap lantai (naik +10% per lantai, batas maksimal
+    // 3.00x)
     public static double getFloorMultiplier(int floorNumber) {
         int extraFloors = Math.max(0, floorNumber - 1);
-        int cappedFloors = Math.min(extraFloors, 10);
-        return 1.0 + (0.05 * cappedFloors);
+        int cappedFloors = Math.min(extraFloors, 20);
+        return 1.0 + (0.10 * cappedFloors);
     }
 
     // Membuat 1 monster regular acak dari pool difficulty dengan scaling floor

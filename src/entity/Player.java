@@ -37,7 +37,7 @@ public class Player {
         this.name = (name == null || name.trim().isEmpty()) ? "Adventurer" : name.trim();
         this.maxHp = 150;
         this.currentHp = 150;
-        this.baseAttack = 15;
+        this.baseAttack = 10;
         this.baseDefense = 6;
         this.gold = 50;
         this.equippedWeapon = null;
@@ -198,6 +198,28 @@ public class Player {
             return "Berhasil memasang armor: " + target.name + " (" + target.getEffectLabel() + ").";
         }
         return target.name + " adalah Consumable, gunakan menu Pakai Item untuk meminumnya.";
+    }
+
+    // Mencopot Weapon yang sedang dipakai lalu mengembalikannya ke InventoryBST
+    public String unequipWeapon() {
+        if (equippedWeapon == null) {
+            return "Tidak ada senjata yang sedang dipakai.";
+        }
+        Item removed = equippedWeapon;
+        equippedWeapon = null;
+        inventory.insert(removed);
+        return "Berhasil mencopot senjata: " + removed.name + " (kembali ke Inventory ID:" + removed.itemId + ").";
+    }
+
+    // Mencopot Armor yang sedang dipakai lalu mengembalikannya ke InventoryBST
+    public String unequipArmor() {
+        if (equippedArmor == null) {
+            return "Tidak ada armor yang sedang dipakai.";
+        }
+        Item removed = equippedArmor;
+        equippedArmor = null;
+        inventory.insert(removed);
+        return "Berhasil mencopot armor: " + removed.name + " (kembali ke Inventory ID:" + removed.itemId + ").";
     }
 
     // Menggunakan item Consumable dari Inventory BST untuk memulihkan HP (Search + Delete BST)

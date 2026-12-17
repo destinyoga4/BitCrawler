@@ -10,6 +10,7 @@ public class WanderingBoss {
 
     // Atribut utama Wandering Boss
     public String name;
+    public String signatureAttackName;
     public int maxHp;
     public int currentHp;
     public int attack;
@@ -18,16 +19,20 @@ public class WanderingBoss {
     public int previousRoomId;
     public int moveInterval;
     public int turnCounter;
+    public int heavyCooldown;
+    public int maxHeavyCooldown;
     public boolean isAlive;
 
     private static class BossTemplate {
         final String name;
+        final String signatureAttackName;
         final int baseHp;
         final int baseAtk;
         final int goldReward;
 
-        BossTemplate(String name, int baseHp, int baseAtk, int goldReward) {
+        BossTemplate(String name, String signatureAttackName, int baseHp, int baseAtk, int goldReward) {
             this.name = name;
+            this.signatureAttackName = signatureAttackName;
             this.baseHp = baseHp;
             this.baseAtk = baseAtk;
             this.goldReward = goldReward;
@@ -36,29 +41,35 @@ public class WanderingBoss {
 
     // Pool boss difficulty Easy
     private static final BossTemplate[] EASY_BOSSES = {
-            new BossTemplate("Gate Guardian", 85, 14, 120),
-            new BossTemplate("Skeleton King", 92, 13, 125),
-            new BossTemplate("Buto Ijo", 80, 15, 130)
+            new BossTemplate("Gate Guardian", "Tectonic Charge", 85, 14, 120),
+            new BossTemplate("Skeleton King", "King's Slash", 92, 13, 125),
+            new BossTemplate("Buto Ijo", "Hantaman Gada Raksasa", 80, 15, 130)
     };
 
     // Pool boss difficulty Medium
     private static final BossTemplate[] MEDIUM_BOSSES = {
-            new BossTemplate("Minotaur", 130, 23, 220),
-            new BossTemplate("Dracula", 140, 21, 225),
-            new BossTemplate("Nogogeni", 145, 20, 235)
+            new BossTemplate("Minotaur", "Minoan Fury", 130, 23, 220),
+            new BossTemplate("Dracula", "Crimson Tide", 140, 21, 225),
+            new BossTemplate("Nogogeni", "Semburan Api Nogogeni", 145, 20, 235)
     };
 
     // Pool boss difficulty Hard
     private static final BossTemplate[] HARD_BOSSES = {
-            new BossTemplate("Fafnir, The Dragon King ", 200, 30, 380),
-            new BossTemplate("Behemoth, The Calamity", 190, 33, 390),
-            new BossTemplate("Final Project ASD.", 215, 29, 400)
+            new BossTemplate("Fafnir, The Dragon King", "Fafnir's Dragon Breath", 200, 30, 380),
+            new BossTemplate("Behemoth, The Calamity", "Cataclysm", 190, 33, 390),
+            new BossTemplate("Final Project ASD.", "Deadline Pengumpulan Maju", 215, 29, 400)
     };
 
     // Constructor Inisialisasi Wandering Boss di Titik Spawn
     public WanderingBoss(String name, int maxHp, int attack, int goldReward,
             int spawnRoomId, int moveInterval) {
+        this(name, name + " Heavy Smash", maxHp, attack, goldReward, spawnRoomId, moveInterval);
+    }
+
+    public WanderingBoss(String name, String signatureAttackName, int maxHp, int attack, int goldReward,
+            int spawnRoomId, int moveInterval) {
         this.name = name;
+        this.signatureAttackName = signatureAttackName;
         this.maxHp = maxHp;
         this.currentHp = maxHp;
         this.attack = attack;
@@ -67,7 +78,76 @@ public class WanderingBoss {
         this.previousRoomId = -1;
         this.moveInterval = moveInterval;
         this.turnCounter = 0;
+        this.maxHeavyCooldown = Monster.getHeavyCooldownForDifficulty(getDifficultyCode());
+        this.heavyCooldown = 0;
         this.isAlive = true;
+    }
+
+    // Menentukan kode difficulty berdasarkan interval patroli Boss
+    public int getDifficultyCode() {
+        if (moveInterval >= 3) {
+            return GraphMap.DIFFICULTY_EASY;
+        } else if (moveInterval <= 1) {
+            return GraphMap.DIFFICULTY_HARD;
+        }
+        return GraphMap.DIFFICULTY_MEDIUM;
+    }
+
+    // Roll tipe serangan Boss sesuai difficulty & status cooldown
+    public int rollNextMove(Random random) {
+        Random rng = (random != null) ? random : new Random();
+        int diff = getDifficultyCode();
+        int heavyChance;
+        int skillChance;
+
+        if (diff == GraphMap.DIFFICULTY_EASY) {
+            heavyChance = 25;
+            skillChance = 25;
+        } else if (diff == GraphMap.DIFFICULTY_HARD) {
+            heavyChance = 45;
+            skillChance = 25;
+        } else {
+            heavyChance = 35;
+            skillChance = 25;
+        }
+
+        int roll = rng.nextInt(100);
+        if (heavyCooldown == 0 && roll < heavyChance) {
+            return Monster.MOVE_HEAVY;
+        }
+        if (roll < heavyChance + skillChance) {
+            return Monster.MOVE_SKILL;
+        }
+        return Monster.MOVE_NORMAL;
+    }
+
+    // Nama serangan Boss (serangan khusus menggunakan nama unik tiap Boss)
+    public String getMoveName(int moveType) {
+        if (moveType == Monster.MOVE_HEAVY) {
+            return signatureAttackName;
+        } else if (moveType == Monster.MOVE_SKILL) {
+            return "Brutal Strike";
+        }
+        return "Serangan Biasa";
+    }
+
+    // Menghitung kekuatan ATK serangan Boss (Normal 1.0x, Skill 1.35x, Signature Heavy 2.10x)
+    public int getMoveAttack(int moveType) {
+        if (moveType == Monster.MOVE_HEAVY) {
+            return (int) Math.round(attack * 2.10);
+        } else if (moveType == Monster.MOVE_SKILL) {
+            return (int) Math.round(attack * 1.35);
+        }
+        return attack;
+    }
+
+    // Memperbarui cooldown serangan khusus Boss setelah selesai menyerang
+    public void onMoveExecuted(int moveType) {
+        if (moveType == Monster.MOVE_HEAVY) {
+            heavyCooldown = maxHeavyCooldown;
+        } else if (heavyCooldown > 0) {
+            heavyCooldown--;
+        }
     }
 
     // Membuat Wandering Boss sesuai difficulty dan scaling nomor lantai
@@ -102,6 +182,7 @@ public class WanderingBoss {
 
         return new WanderingBoss(
                 picked.name,
+                picked.signatureAttackName,
                 (int) Math.round(picked.baseHp * multiplier),
                 (int) Math.round(picked.baseAtk * multiplier),
                 picked.goldReward,

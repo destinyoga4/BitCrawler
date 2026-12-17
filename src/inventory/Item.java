@@ -176,7 +176,7 @@ public class Item {
                 new Item(96, "Dragon Armor", CATEGORY_ARMOR, RARITY_LEGENDARY, 12, 270),
                 new Item(97, "Pedang Iblis Bang Roni", CATEGORY_WEAPON, RARITY_LEGENDARY, 25, 280),
                 new Item(98, "Rompi Verrel Bramasta", CATEGORY_ARMOR, RARITY_LEGENDARY, 13, 300),
-                new Item(100, "Tianglala", CATEGORY_CONSUMABLE, RARITY_LEGENDARY, 150, 220)
+                new Item(100, "Tianlala", CATEGORY_CONSUMABLE, RARITY_LEGENDARY, 150, 220)
         };
 
         dropTableRoot = null;
@@ -298,6 +298,39 @@ public class Item {
             result.add(node.item);
         }
         collectConsumablesInorder(node.right, result);
+    }
+
+    /**
+     * Mengambil item katalog berdasarkan kategori dan batas maksimal rarityRank (Inorder Traversal).
+     * Contoh: maxRarityRank = 3 mengambil Common, Uncommon, dan Rare (sebelum Epic).
+     */
+    public static ArrayList<Item> getCatalogByCategoryAndMaxRarity(String targetCategory, int maxRarityRank) {
+        ensureDropTableLoaded();
+        ArrayList<Item> filtered = new ArrayList<>();
+        ArrayList<Item> all = getDropTableInorder();
+        for (int i = 0; i < all.size(); i++) {
+            Item item = all.get(i);
+            if (targetCategory.equals(item.category) && item.getRarityRank() <= maxRarityRank) {
+                filtered.add(item);
+            }
+        }
+        return filtered;
+    }
+
+    /**
+     * Mengambil seluruh item katalog (Weapon, Armor, Consumable) dengan rarity tertentu (Inorder Traversal).
+     */
+    public static ArrayList<Item> getCatalogByRarity(String targetRarity) {
+        ensureDropTableLoaded();
+        ArrayList<Item> filtered = new ArrayList<>();
+        ArrayList<Item> all = getDropTableInorder();
+        for (int i = 0; i < all.size(); i++) {
+            Item item = all.get(i);
+            if (targetRarity.equalsIgnoreCase(item.rarity)) {
+                filtered.add(item);
+            }
+        }
+        return filtered;
     }
 
     /**

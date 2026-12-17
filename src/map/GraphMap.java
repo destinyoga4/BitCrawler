@@ -384,7 +384,6 @@ public class GraphMap {
 
     // Inisialisasi entitas gameplay: isi Monster, emas Treasure, status Start/Empty, dan spawn WanderingBoss
     public void initializeGameplayEntities() {
-        double multiplier = Monster.getFloorMultiplier(floorNumber);
         for (Room room : rooms.values()) {
             if (Room.START.equals(room.type)) {
                 room.isVisited = true;
@@ -395,7 +394,9 @@ public class GraphMap {
             } else if (Room.TREASURE.equals(room.type)) {
                 int baseGold = difficulty == DIFFICULTY_EASY ? randRange(25, 45)
                         : (difficulty == DIFFICULTY_HARD ? randRange(75, 120) : randRange(45, 80));
-                room.treasureGold = (int) Math.round(baseGold * multiplier);
+                room.treasureGold = baseGold;
+            } else if (Room.SHOP.equals(room.type)) {
+                room.initShopStock(difficulty, random);
             }
         }
         this.boss = WanderingBoss.createForFloor(difficulty, floorNumber, bossSpawnRoomId);
